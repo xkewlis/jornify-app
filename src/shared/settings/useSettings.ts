@@ -42,6 +42,7 @@ export function useUpdateSettings() {
     onSuccess: (settings, changes) => {
       queryClient.setQueryData(settingsKey, settings);
       if (changes.timezone) void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== settingsKey[0] });
+      if (changes.country) void queryClient.invalidateQueries({ queryKey: ['holidays'] });
     },
   });
 }

@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 import { useSession } from '@/shared/session/SessionProvider';
 import { ApiError } from '@/shared/api/apiError';
 import { useNow } from '@/shared/hooks/useNow';
-import { clockOf, longDay, startOfWeek, today } from '@/shared/lib/date';
+import { useHolidays } from '@/features/holidays/useHolidays';
+import { workdaysBetween } from '@/features/holidays/workdays';
+import { addDays, clockOf, longDay, startOfWeek, today } from '@/shared/lib/date';
 import { formatDuration } from '@/shared/lib/duration';
 import { useTheme } from '@/shared/theme/useTheme';
 import { Avatar } from '@/shared/ui/Avatar';
@@ -59,9 +61,11 @@ export function TodayScreen() {
   }, [status, resetPunch]);
 
   const rules = useWorkdayRules();
+  const holidays = useHolidays(weekStart, addDays(weekStart, 6));
   const summary = summarizeDay(day ?? EMPTY_DAY, now, rules);
   const weekMinutes = days.reduce((sum, item) => sum + (item.date === date ? summary.totalMinutes : summarizeDay(item, now, rules).totalMinutes), 0);
-  const weekGoal = rules.weeklyGoalMinutes;
+  // Meta de la semana: la meta diaria por cada día laborable (lunes a viernes sin feriados).
+  const weekGoal = workdaysBetween(weekStart, addDays(weekStart, 4), holidays).length * rules.goalMinutes;
   const exit = estimatedExit(status, summary, now, rules);
 
   // Un doble toque no debe mandar dos fichajes: el ref bloquea antes de que React vuelva a pintar el botón deshabilitado.

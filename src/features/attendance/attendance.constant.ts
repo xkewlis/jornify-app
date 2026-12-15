@@ -1,8 +1,6 @@
 import { DayStatus, ManualEntryType, PunchType, SegmentKind } from './attendance.enum';
 
 export const WORKDAY = {
-  // La meta diaria y el almuerzo son del usuario (ajustes): ver useWorkdayRules.
-  WORKDAYS_PER_WEEK: 5,
   /** Ventana que dibuja la barra del día. */
   BAR_START_HOUR: 8,
   BAR_END_HOUR: 18,

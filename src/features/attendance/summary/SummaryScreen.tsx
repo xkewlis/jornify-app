@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useNow } from '@/shared/hooks/useNow';
-import { addDays, eachDay, monthLabel, shortDate, shortWeekday, startOfMonth, startOfWeek, today, weekdayIndex } from '@/shared/lib/date';
+import { useHolidays } from '@/features/holidays/useHolidays';
+import { workdaysBetween } from '@/features/holidays/workdays';
+import { addDays, eachDay, endOfMonth, monthLabel, shortDate, shortWeekday, startOfMonth, startOfWeek, today, weekdayIndex } from '@/shared/lib/date';
 import { formatDuration } from '@/shared/lib/duration';
 import { useTheme } from '@/shared/theme/useTheme';
 import { Card } from '@/shared/ui/Card';
@@ -31,10 +33,15 @@ export function SummaryScreen() {
   const rules = useWorkdayRules();
   const now = useNow(true, 60_000);
 
-  // Días laborables del periodo hasta hoy (lunes a viernes).
-  const workdays = eachDay(from, period === 'week' ? addDays(from, 4) : date).filter((day) => weekdayIndex(day) < 5 && day <= date);
+  const until = period === 'week' ? addDays(from, 4) : date;
+  const holidays = useHolidays(from, period === 'week' ? addDays(from, 6) : endOfMonth(from));
+  // Días laborables del periodo hasta hoy: lunes a viernes que no son feriado. La meta se cuenta solo sobre estos.
+  const workdays = workdaysBetween(from, until, holidays).filter((day) => day <= date);
   const byDate = new Map((range.data?.days ?? []).map((day) => [day.date, summarizeDay(day, now, rules)]));
-  const points = workdays.map((day) => ({
+  // En el gráfico, un feriado aparece solo si ese día trabajaste.
+  const chartDays = eachDay(from, until).filter((day) => weekdayIndex(day) < 5 && day <= date && (!holidays.has(day) || (byDate.get(day)?.totalMinutes ?? 0) > 0));
+  const skippedHolidays = eachDay(from, until).filter((day) => weekdayIndex(day) < 5 && day <= date && holidays.has(day));
+  const points = chartDays.map((day) => ({
     label: period === 'week' ? shortWeekday(day) : String(Number(day.slice(8))),
     minutes: byDate.get(day)?.totalMinutes ?? 0,
     current: day === date,
@@ -79,6 +86,9 @@ export function SummaryScreen() {
             </View>
             <Card>
               <HoursChart points={points} goalMinutes={rules.goalMinutes} />
+              {skippedHolidays.length > 0 ? (
+                <Text size="small" color="text2">{`Sin meta en feriados: ${skippedHolidays.map((day) => `${shortDate(day)} (${holidays.get(day)})`).join(', ')}`}</Text>
+              ) : null}
             </Card>
           </View>
 

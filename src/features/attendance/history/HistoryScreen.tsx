@@ -1,12 +1,16 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useHolidays } from '@/features/holidays/useHolidays';
 import { useNow } from '@/shared/hooks/useNow';
 import { addDays, addMonths, endOfMonth, monthLabel, shortDate, startOfMonth, startOfWeek, today } from '@/shared/lib/date';
 import { formatDuration } from '@/shared/lib/duration';
+import { useTheme } from '@/shared/theme/useTheme';
 import { Card } from '@/shared/ui/Card';
 import { IconButton } from '@/shared/ui/IconButton';
+import { Segmented } from '@/shared/ui/Segmented';
 import { Screen } from '@/shared/ui/Screen';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { StateView } from '@/shared/ui/StateView';
@@ -19,16 +23,27 @@ import { useRangeQuery } from '../useRangeQuery';
 import { useWorkdayRules } from '../useWorkdayRules';
 
 import { DayRow } from './DayRow';
+import { MonthCalendar } from './MonthCalendar';
+
+type HistoryView = 'list' | 'calendar';
+const VIEWS = [
+  { value: 'list' as const, label: 'Lista' },
+  { value: 'calendar' as const, label: 'Calendario' },
+];
 
 export function HistoryScreen() {
+  const { colors } = useTheme();
   const date = today();
   const [month, setMonth] = useState(() => startOfMonth(date));
   const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<HistoryView>('list');
+  const router = useRouter();
   const isCurrentMonth = month === startOfMonth(date);
   const to = isCurrentMonth ? date : endOfMonth(month);
   const range = useRangeQuery(month, to);
   const rules = useWorkdayRules();
   const now = useNow(isCurrentMonth, 60_000);
+  const holidays = useHolidays(month, endOfMonth(month));
 
   const days = [...(range.data?.days ?? [])].reverse();
   const summaries = new Map(days.map((day) => [day.date, summarizeDay(day, now, rules)]));
@@ -61,8 +76,37 @@ export function HistoryScreen() {
         <Tile label="Editadas" value={String(edited)} />
       </View>
 
+      <Segmented options={VIEWS} value={view} onChange={setView} />
+
       {!range.data ? (
         <StateView loading={range.isPending} error={range.error} onRetry={() => range.refetch()} />
+      ) : view === 'calendar' ? (
+        <View style={styles.group}>
+          <Card>
+            <MonthCalendar
+              month={month}
+              today={date}
+              summaries={summaries}
+              holidays={holidays}
+              goalMinutes={rules.goalMinutes}
+              onSelect={(day) => router.push({ pathname: '/history/[date]', params: { date: day } })}
+            />
+          </Card>
+          {holidays.size > 0 ? (
+            <View style={styles.group}>
+              <Text size="label" weight="medium" color="text2">Feriados del mes</Text>
+              <Card style={styles.card}>
+                {[...holidays.entries()].map(([day, name], index) => (
+                  <View key={day} style={[styles.holiday, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
+                    <View style={[styles.dot, { backgroundColor: colors.lunch }]} />
+                    <Text weight="medium" style={styles.holidayName}>{name}</Text>
+                    <Text color="text2" tabular>{shortDate(day)}</Text>
+                  </View>
+                ))}
+              </Card>
+            </View>
+          ) : null}
+        </View>
       ) : days.length === 0 ? (
         <StateView empty="No hay registros en este mes." />
       ) : (
@@ -93,4 +137,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: 10 },
   group: { gap: 8 },
   card: { paddingVertical: 4, gap: 0 },
+  holiday: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+  holidayName: { flex: 1 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
 });

@@ -7,7 +7,7 @@ import { formatDuration } from '@/shared/lib/duration';
 import { timeZoneLabel } from '@/shared/lib/date';
 import { useSession } from '@/shared/session/SessionProvider';
 import { signOut } from '@/shared/session/signOut';
-import { SETTINGS_LIMITS } from '@/shared/settings/settings.constant';
+import { countryName, SETTINGS_LIMITS } from '@/shared/settings/settings.constant';
 import type { Settings } from '@/shared/settings/settings.schema';
 import { useSettings, useUpdateSettings } from '@/shared/settings/useSettings';
 import { useTheme } from '@/shared/theme/useTheme';
@@ -20,12 +20,13 @@ import { Segmented } from '@/shared/ui/Segmented';
 import { Text } from '@/shared/ui/Text';
 
 import { AccentPicker } from './AccentPicker';
+import { CountrySheet } from './CountrySheet';
 import { MinutesSheet } from './MinutesSheet';
 import { THEME_OPTIONS } from './profile.constant';
 import { SettingRow } from './SettingRow';
 import { TimeZoneSheet } from './TimeZoneSheet';
 
-type Editing = 'dailyGoal' | 'lunch' | 'timezone' | null;
+type Editing = 'dailyGoal' | 'lunch' | 'timezone' | 'country' | null;
 
 const lunchLabel = (minutes: number) => (minutes === 0 ? 'Sin almuerzo' : `${formatDuration(minutes)} · 1 vez`);
 
@@ -68,6 +69,7 @@ export function ProfileScreen() {
           <SettingRow label="Meta diaria" value={formatDuration(settings.dailyGoalMinutes)} onPress={() => open('dailyGoal')} divider={false} />
           <SettingRow label="Almuerzo" value={lunchLabel(settings.lunchMinutes)} onPress={() => open('lunch')} divider />
           <SettingRow label="Zona horaria" value={timeZoneLabel(settings.timezone)} onPress={() => open('timezone')} divider />
+          <SettingRow label="País (feriados)" value={countryName(settings.country)} onPress={() => open('country')} divider />
           <View style={[styles.theme, { borderTopColor: colors.line }]}>
             <Text>Tema</Text>
             <Segmented options={THEME_OPTIONS} value={settings.theme} onChange={(theme) => update.mutate({ theme })} />
@@ -115,6 +117,9 @@ export function ProfileScreen() {
           onSave={(lunchMinutes) => save({ lunchMinutes })}
           onClose={() => setEditing(null)}
         />
+      ) : null}
+      {editing === 'country' ? (
+        <CountrySheet value={settings.country} error={error} onSelect={(country) => save({ country })} onClose={() => setEditing(null)} />
       ) : null}
       {editing === 'timezone' ? (
         <TimeZoneSheet value={settings.timezone} error={error} onSelect={(timezone) => save({ timezone })} onClose={() => setEditing(null)} />
