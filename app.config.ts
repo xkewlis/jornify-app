@@ -32,8 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     favicon: './assets/favicon.png',
     name: 'Jornify',
     shortName: 'Jornify',
-    themeColor: '#E5574C',
-    backgroundColor: '#FFFFFF',
+    lang: 'es',
   },
   plugins: [
     'expo-router',

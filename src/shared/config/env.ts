@@ -14,7 +14,7 @@ const schema = z.object({
   googleIosClientId: z.string().optional(),
 });
 
-export const env = schema.parse({
+const parsed = schema.safeParse({
   apiUrl: process.env.EXPO_PUBLIC_API_URL,
   firebase: {
     apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -25,3 +25,10 @@ export const env = schema.parse({
   googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || undefined,
   googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || undefined,
 });
+
+if (!parsed.success) {
+  const fields = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
+  throw new Error(`Faltan o son inválidas las variables EXPO_PUBLIC_* (${fields}). Revisa .env o las variables del build.`);
+}
+
+export const env = parsed.data;

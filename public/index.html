@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <!--
+      Light/dark chrome before any JavaScript runs, so the page never flashes white and the area
+      behind the browser/system bars matches the app. Keep in sync with `bg` in src/shared/theme/colors.ts.
+    -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F11" />
+    <style id="expo-reset">
+      /* react-native-web root element setup: https://necolas.github.io/react-native-web/docs/setup/#root-element */
+      html,
+      body {
+        height: 100%;
+        background-color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background-color: #0f0f11;
+        }
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Necesitas activar JavaScript para usar Jornify.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
