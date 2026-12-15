@@ -1,0 +1,8 @@
+{
+  "name": "jornify",
+  "deploy": {
+    "build": "npm run build:web",
+    "output_directory": "dist"
+  },
+  "spa_fallback": "/index.html"
+}
