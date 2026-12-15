@@ -19,6 +19,7 @@ import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { Segmented } from '@/shared/ui/Segmented';
 import { Text } from '@/shared/ui/Text';
 
+import { AccentPicker } from './AccentPicker';
 import { MinutesSheet } from './MinutesSheet';
 import { THEME_OPTIONS } from './profile.constant';
 import { SettingRow } from './SettingRow';
@@ -70,6 +71,10 @@ export function ProfileScreen() {
           <View style={[styles.theme, { borderTopColor: colors.line }]}>
             <Text>Tema</Text>
             <Segmented options={THEME_OPTIONS} value={settings.theme} onChange={(theme) => update.mutate({ theme })} />
+          </View>
+          <View style={[styles.theme, { borderTopColor: colors.line }]}>
+            <Text>Color</Text>
+            <AccentPicker value={settings.accent} onChange={(accent) => update.mutate({ accent })} />
           </View>
         </Card>
         {editing === null ? <ErrorText message={error} /> : null}

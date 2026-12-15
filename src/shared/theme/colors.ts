@@ -1,4 +1,5 @@
-// Tokens de la colección "Bosque" del Figma (Jornify · App v7).
+// Tokens de la colección "Bosque" del Figma (Jornify · App v7). El acento (coral) es el de por defecto:
+// el usuario puede cambiarlo en Perfil, ver accents.ts.
 export const palette = {
   light: {
     bg: '#FFFFFF',

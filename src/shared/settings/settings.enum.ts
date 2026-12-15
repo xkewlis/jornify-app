@@ -4,3 +4,15 @@ export enum ThemePreference {
   LIGHT = 'LIGHT',
   DARK = 'DARK',
 }
+
+/** Color de acento elegido en Perfil (los tonos claro/oscuro están en shared/theme/accents.ts). */
+export enum AccentColor {
+  CORAL = 'CORAL',
+  PINK = 'PINK',
+  VIOLET = 'VIOLET',
+  INDIGO = 'INDIGO',
+  BLUE = 'BLUE',
+  MINT = 'MINT',
+  GREEN = 'GREEN',
+  AMBER = 'AMBER',
+}

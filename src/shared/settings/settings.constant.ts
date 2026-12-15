@@ -1,4 +1,4 @@
-import { ThemePreference } from './settings.enum';
+import { AccentColor, ThemePreference } from './settings.enum';
 
 /** Lo mismo que aplica el backend cuando el usuario nunca cambió nada. */
 export const DEFAULT_SETTINGS = {
@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = {
   lunchMinutes: 60,
   timezone: 'America/Lima',
   theme: ThemePreference.SYSTEM,
+  accent: AccentColor.CORAL,
 } as const;
 
 /** Rangos que acepta el backend. */
