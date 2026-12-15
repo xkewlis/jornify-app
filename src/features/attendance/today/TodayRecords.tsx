@@ -1,9 +1,10 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { clockOf } from '@/shared/lib/date';
 import { formatDuration } from '@/shared/lib/duration';
 import { useTheme } from '@/shared/theme/useTheme';
+import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { Text } from '@/shared/ui/Text';
 
@@ -21,16 +22,9 @@ export function TodayRecords({ date, segments, onAddPause }: { date: string; seg
       <View style={styles.header}>
         <Text size="title" weight="semibold">Registros de hoy</Text>
         {segments.length > 0 ? (
-          <View style={styles.actions}>
-            {onAddPause ? (
-              <Pressable accessibilityRole="button" onPress={onAddPause} hitSlop={8}>
-                <Text size="label" weight="medium" color="accentInk">Salida pasada</Text>
-              </Pressable>
-            ) : null}
-            <Link href={{ pathname: '/history/[date]', params: { date } }}>
-              <Text size="label" weight="medium" color="accentInk">Editar</Text>
-            </Link>
-          </View>
+          <Link href={{ pathname: '/history/[date]', params: { date } }}>
+            <Text size="label" weight="medium" color="accentInk">Editar</Text>
+          </Link>
         ) : null}
       </View>
       <Card style={styles.card}>
@@ -52,6 +46,7 @@ export function TodayRecords({ date, segments, onAddPause }: { date: string; seg
           ))
         )}
       </Card>
+      {segments.length > 0 && onAddPause ? <Button label="Registrar salida pasada" variant="secondary" onPress={onAddPause} /> : null}
     </View>
   );
 }
@@ -59,7 +54,6 @@ export function TodayRecords({ date, segments, onAddPause }: { date: string; seg
 const styles = StyleSheet.create({
   group: { gap: 8 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  actions: { flexDirection: 'row', gap: 16 },
   card: { paddingVertical: 4, gap: 0 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   text: { flex: 1, gap: 2 },

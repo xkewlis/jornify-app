@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/shared/session/SessionProvider';
@@ -27,6 +27,13 @@ import { useCreatePunch } from './useCreatePunch';
 
 const EMPTY_DAY = { punches: [], manualEntries: [] };
 
+/** 409: el día ya cambió (otro dispositivo, o un toque que llegó antes); la lista se refresca sola. */
+const punchErrorMessage = (error: Error | null): string | null => {
+  if (!error) return null;
+  if (error instanceof ApiError && error.isConflict) return 'Tu jornada ya cambió. Revisa el estado actual e inténtalo de nuevo si hace falta.';
+  return error instanceof ApiError ? error.message : 'No se pudo fichar. Inténtalo de nuevo.';
+};
+
 export function TodayScreen() {
   const { colors } = useTheme();
   const { user } = useSession();
@@ -49,9 +56,18 @@ export function TodayScreen() {
   const weekGoal = rules.weeklyGoalMinutes;
   const exit = estimatedExit(status, summary, now, rules);
 
+  // Un doble toque no debe mandar dos fichajes: el ref bloquea antes de que React vuelva a pintar el botón deshabilitado.
+  const punching = useRef(false);
   const onPunch = (type: PunchType) => {
+    if (punching.current) return;
+    punching.current = true;
     setPending(type);
-    createPunch.mutate(type, { onSettled: () => setPending(null) });
+    createPunch.mutate(type, {
+      onSettled: () => {
+        punching.current = false;
+        setPending(null);
+      },
+    });
   };
 
   const firstName = user?.displayName?.split(' ')[0];
@@ -84,7 +100,7 @@ export function TodayScreen() {
         actions={allowedActions(status, summary.hasLunched)}
         now={now}
         pending={pending}
-        error={createPunch.error instanceof ApiError ? createPunch.error.message : createPunch.error ? 'No se pudo fichar. Inténtalo de nuevo.' : null}
+        error={punchErrorMessage(createPunch.error)}
         onPunch={onPunch}
       />
       <View style={styles.tiles}>
