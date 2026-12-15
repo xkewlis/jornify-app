@@ -20,6 +20,7 @@ import { DayBar } from '../components/DayBar';
 import { KindIcon } from '../components/KindIcon';
 import { MANUAL_ENTRY_LABEL, PUNCH_LABEL } from '../attendance.constant';
 import type { ManualEntry, Punch } from '../attendance.schema';
+import { DeleteDayPunchesDialog } from '../deleteDayPunches/DeleteDayPunchesDialog';
 import { DeletePunchDialog } from '../deletePunch/DeletePunchDialog';
 import { EditPunchSheet } from '../editPunch/EditPunchSheet';
 import { useDeleteManualEntry } from '../manualEntry/useDeleteManualEntry';
@@ -38,6 +39,7 @@ export function DayDetailScreen() {
   const [editing, setEditing] = useState<Punch | null>(null);
   const [deleting, setDeleting] = useState<Punch | null>(null);
   const [addingPause, setAddingPause] = useState(false);
+  const [clearingDay, setClearingDay] = useState(false);
   const deleteEntry = useDeleteManualEntry();
   const rules = useWorkdayRules();
 
@@ -91,6 +93,7 @@ export function DayDetailScreen() {
             ))}
           </Card>
           <Button label="Registrar salida pasada" variant="secondary" onPress={() => setAddingPause(true)} />
+          {day.punches.length > 1 ? <Button label="Eliminar todas las marcaciones" variant="ghost" onPress={() => setClearingDay(true)} /> : null}
         </View>
       ) : null}
 
@@ -121,7 +124,8 @@ export function DayDetailScreen() {
       ) : null}
 
       {editing ? <EditPunchSheet key={editing.uuid} punch={editing} onClose={() => setEditing(null)} /> : null}
-      {addingPause ? <AddPauseSheet date={date} onClose={() => setAddingPause(false)} /> : null}
+      {addingPause ? <AddPauseSheet date={date} segments={summary.segments} onClose={() => setAddingPause(false)} /> : null}
+      {clearingDay ? <DeleteDayPunchesDialog date={date} count={day.punches.length} onClose={() => setClearingDay(false)} /> : null}
       {deleting ? <DeletePunchDialog key={deleting.uuid} punch={deleting} onClose={() => setDeleting(null)} /> : null}
     </Screen>
   );

@@ -123,7 +123,7 @@ export function TodayScreen() {
         </Tile>
       </View>
       <TodayRecords date={date} segments={summary.segments} onAddPause={() => setAddingPause(true)} />
-      {addingPause ? <AddPauseSheet date={date} onClose={() => setAddingPause(false)} /> : null}
+      {addingPause ? <AddPauseSheet date={date} segments={summary.segments} onClose={() => setAddingPause(false)} /> : null}
     </Screen>
   );
 }

@@ -11,12 +11,13 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { Stepper } from '@/shared/ui/Stepper';
 import { Text } from '@/shared/ui/Text';
 
-import { PauseType } from '../attendance.enum';
+import { PauseType, SegmentKind } from '../attendance.enum';
+import type { Segment } from '../services/workday';
 
 import { useCreatePause } from './useCreatePause';
 
 const STEP = 5;
-const LAST_MINUTE = 23 * 60 + 55;
+const LAST_MINUTE = 23 * 60 + 59;
 const TYPES = [
   { value: PauseType.EXIT, label: 'Salida temporal' },
   { value: PauseType.LUNCH, label: 'Almuerzo' },
@@ -30,16 +31,46 @@ const errorMessage = (error: Error | null): string | null => {
   return 'No se pudo guardar. Inténtalo de nuevo.';
 };
 
+type Window = { start: number; end: number; open: boolean };
+
+/** Tramos de trabajo del día en minutos; uno abierto llega hasta `latest` (ahora). */
+const workWindows = (segments: Segment[], latest: number): Window[] =>
+  segments
+    .filter((segment) => segment.kind === SegmentKind.WORK)
+    .map((segment) => ({
+      start: minutesOfDay(clockOf(segment.start)),
+      end: segment.open ? latest : minutesOfDay(clockOf(segment.end)),
+      open: segment.open,
+    }));
+
+/**
+ * Una pausa cabe si empieza y termina dentro de un mismo tramo de trabajo. Un tramo cerrado acaba con otra
+ * marcación (salida, otra pausa): el regreso tiene que ser antes de esa hora, igual que valida el backend.
+ */
+const fits = (window: Window, from: number, to: number) => from >= window.start && (window.open ? to <= window.end : to < window.end);
+
+const windowsHint = (windows: Window[]): string =>
+  windows.length === 0
+    ? 'Ese día no hay tramos de trabajo: primero registra la entrada.'
+    : `Tiene que caer dentro de un tramo de trabajo: ${windows.map((window) => `${timeOfMinutes(window.start)}–${window.open ? 'ahora' : timeOfMinutes(window.end)}`).join(', ')}.`;
+
 /**
  * Para cuando saliste sin el celular: registra la salida y el regreso a la hora en que pasaron.
  * Montar con `key` para reiniciar el estado al abrirla.
  */
-export function AddPauseSheet({ date, onClose }: { date: string; onClose: () => void }) {
+export function AddPauseSheet({ date, segments, onClose }: { date: string; segments: Segment[]; onClose: () => void }) {
   const isToday = date === today();
-  const latest = isToday ? Math.floor(minutesOfDay(clockOf(new Date())) / STEP) * STEP : LAST_MINUTE;
+  const latest = isToday ? minutesOfDay(clockOf(new Date())) : LAST_MINUTE;
   const [type, setType] = useState(PauseType.EXIT);
-  const [to, setTo] = useState(isToday ? latest : 13 * 60);
-  const [from, setFrom] = useState(Math.max(0, (isToday ? latest : 13 * 60) - 30));
+  const windows = workWindows(segments, latest);
+  // Arranca en la hora actual (o al final del último tramo si el día ya terminó): "Salí a las" en la hora
+  // aproximada, redondeada a 5 min, y "Volví a las" en la exacta. Desde ahí se ajusta con − / + o escribiendo.
+  const last = windows.at(-1);
+  const initialTo = last ? (last.open ? last.end : last.end - 1) : isToday ? latest : 13 * 60;
+  const rounded = Math.floor(initialTo / STEP) * STEP;
+  const [to, setTo] = useState(initialTo);
+  const [from, setFrom] = useState(Math.max(last?.start ?? 0, rounded < initialTo ? rounded : initialTo - STEP));
+  const fitting = windows.some((window) => fits(window, from, to));
   const create = useCreatePause();
 
   const submit = () => create.mutate({ date, type, from: timeOfMinutes(from), to: timeOfMinutes(to) }, { onSuccess: onClose });
@@ -53,7 +84,7 @@ export function AddPauseSheet({ date, onClose }: { date: string; onClose: () => 
       footer={
         <>
           <Button label="Cancelar" variant="secondary" onPress={onClose} />
-          <Button label="Registrar" loading={create.isPending} disabled={to <= from} onPress={submit} />
+          <Button label="Registrar" loading={create.isPending} disabled={to <= from || !fitting} onPress={submit} />
         </>
       }
     >
@@ -61,17 +92,18 @@ export function AddPauseSheet({ date, onClose }: { date: string; onClose: () => 
       <View style={styles.row}>
         <View style={styles.field}>
           <Text size="small" weight="medium" color="text2">Salí a las</Text>
-          <Stepper label="Hora de salida" value={from} onChange={setFrom} min={0} max={to - STEP} step={STEP} format={timeOfMinutes} parse={parseClock} />
+          <Stepper label="Hora de salida" value={from} onChange={setFrom} min={0} max={to - 1} step={STEP} format={timeOfMinutes} parse={parseClock} />
         </View>
         <View style={styles.field}>
           <Text size="small" weight="medium" color="text2">Volví a las</Text>
-          <Stepper label="Hora de regreso" value={to} onChange={setTo} min={from + STEP} max={latest} step={STEP} format={timeOfMinutes} parse={parseClock} />
+          <Stepper label="Hora de regreso" value={to} onChange={setTo} min={from + 1} max={latest} step={STEP} format={timeOfMinutes} parse={parseClock} />
         </View>
       </View>
       <View style={styles.between}>
         <Text weight="semibold">Tiempo fuera</Text>
         <Text size="title" weight="bold" color="accentInk">{formatDuration(Math.max(0, to - from))}</Text>
       </View>
+      {fitting ? null : <Text size="small" color="text2">{windowsHint(windows)}</Text>}
       <ErrorText message={errorMessage(create.error)} />
     </Sheet>
   );
