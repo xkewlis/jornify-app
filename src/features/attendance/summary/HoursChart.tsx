@@ -6,8 +6,6 @@ import { formatDuration } from '@/shared/lib/duration';
 import { fonts } from '@/shared/theme/typography';
 import { useTheme } from '@/shared/theme/useTheme';
 
-import { WORKDAY } from '../attendance.constant';
-
 export type ChartPoint = { label: string; minutes: number; current: boolean };
 
 const HEIGHT = 190;
@@ -25,8 +23,8 @@ const smoothPath = (points: [number, number][]): string =>
     return `${path} C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${point[0]} ${point[1]}`;
   }, '');
 
-/** Horas por día con la meta de 8 h punteada; el día en curso va punteado y marcado. */
-export function HoursChart({ points }: { points: ChartPoint[] }) {
+/** Horas por día con la meta diaria punteada; el día en curso va punteado y marcado. */
+export function HoursChart({ points, goalMinutes }: { points: ChartPoint[]; goalMinutes: number }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
@@ -43,7 +41,7 @@ export function HoursChart({ points }: { points: ChartPoint[] }) {
   const closedEnd = currentIndex > 0 ? currentIndex : coords.length;
   const solid = coords.slice(0, closedEnd);
   const ticks = Array.from({ length: 4 }, (_, index) => Math.round(min + ((max - min) * (index + 1)) / 4));
-  const goal = WORKDAY.EXPECTED_MINUTES / 60;
+  const goal = goalMinutes / 60;
   const best = values.indexOf(Math.max(...values));
   const labelEvery = Math.ceil(points.length / 7);
 

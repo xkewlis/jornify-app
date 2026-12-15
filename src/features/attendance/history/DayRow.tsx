@@ -37,7 +37,7 @@ export function DayRow({ day, summary, isToday, divider }: { day: Day; summary: 
             <Text weight="medium" tabular numberOfLines={1}>{isToday && summary.firstIn ? `Hoy · ${range}` : range}</Text>
             {summary.edited ? <Text size="small" color="lunch">editada</Text> : null}
           </View>
-          {summary.segments.length > 0 ? <DayBar date={day.date} segments={summary.segments} height={6} /> : null}
+          {summary.segments.length > 0 ? <DayBar segments={summary.segments} height={6} /> : null}
         </View>
         <Text weight="semibold" tabular>{formatDuration(summary.totalMinutes)}</Text>
         <ChevronRight color={colors.text2} size={18} />

@@ -13,9 +13,9 @@ import { StateView } from '@/shared/ui/StateView';
 import { Text } from '@/shared/ui/Text';
 
 import { Tile } from '../components/Tile';
-import { WORKDAY } from '../attendance.constant';
 import { summarizeDay } from '../services/workday';
 import { useRangeQuery } from '../useRangeQuery';
+import { useWorkdayRules } from '../useWorkdayRules';
 
 import { HoursChart } from './HoursChart';
 
@@ -28,11 +28,12 @@ export function SummaryScreen() {
   const [period, setPeriod] = useState<Period>('week');
   const from = period === 'week' ? startOfWeek(date) : startOfMonth(date);
   const range = useRangeQuery(from, date);
+  const rules = useWorkdayRules();
   const now = useNow(true, 60_000);
 
   // Días laborables del periodo hasta hoy (lunes a viernes).
   const workdays = eachDay(from, period === 'week' ? addDays(from, 4) : date).filter((day) => weekdayIndex(day) < 5 && day <= date);
-  const byDate = new Map((range.data?.days ?? []).map((day) => [day.date, summarizeDay(day, now)]));
+  const byDate = new Map((range.data?.days ?? []).map((day) => [day.date, summarizeDay(day, now, rules)]));
   const points = workdays.map((day) => ({
     label: period === 'week' ? shortWeekday(day) : String(Number(day.slice(8))),
     minutes: byDate.get(day)?.totalMinutes ?? 0,
@@ -45,8 +46,8 @@ export function SummaryScreen() {
   const away = summaries.reduce((sum, summary) => sum + summary.awayMinutes, 0);
   const daysWithWork = summaries.filter((summary) => summary.totalMinutes > 0).length;
   const closedDays = workdays.filter((day) => day < date).length + (byDate.has(date) ? 1 : 0);
-  const extra = worked - closedDays * WORKDAY.EXPECTED_MINUTES;
-  const goal = workdays.length * WORKDAY.EXPECTED_MINUTES;
+  const extra = worked - closedDays * rules.goalMinutes;
+  const goal = workdays.length * rules.goalMinutes;
   const distribution = [
     { label: 'Trabajo', minutes: worked, color: colors.working },
     { label: 'Almuerzo', minutes: lunch, color: colors.lunch },
@@ -77,7 +78,7 @@ export function SummaryScreen() {
               <Text size="label" color="text2" tabular>{`${formatDuration(worked)} / ${formatDuration(goal)}`}</Text>
             </View>
             <Card>
-              <HoursChart points={points} />
+              <HoursChart points={points} goalMinutes={rules.goalMinutes} />
             </Card>
           </View>
 

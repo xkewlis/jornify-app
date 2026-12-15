@@ -1,4 +1,4 @@
-import { WORKDAY, TRANSITIONS } from '../attendance.constant';
+import { TRANSITIONS } from '../attendance.constant';
 import { DayStatus, ManualEntryType, PunchType, SegmentKind } from '../attendance.enum';
 import type { Day, Punch } from '../attendance.schema';
 
@@ -8,6 +8,14 @@ export type Segment = {
   /** Fin real, o `now` si el tramo sigue abierto. */
   end: Date;
   open: boolean;
+};
+
+/** Reglas personales de la jornada (vienen de los ajustes del usuario). */
+export type WorkdayRules = {
+  /** Minutos que el usuario quiere trabajar al día. */
+  goalMinutes: number;
+  /** Duración del almuerzo. */
+  lunchMinutes: number;
 };
 
 export type DaySummary = {
@@ -52,7 +60,7 @@ export function buildSegments(punches: Punch[], now: Date): Segment[] {
 }
 
 /** Totales de un día; `now` solo importa si el día sigue abierto. */
-export function summarizeDay(day: Pick<Day, 'punches' | 'manualEntries'>, now: Date): DaySummary {
+export function summarizeDay(day: Pick<Day, 'punches' | 'manualEntries'>, now: Date, rules: WorkdayRules): DaySummary {
   const segments = buildSegments(day.punches, now);
   const total = (kind: SegmentKind) => segments.filter((segment) => segment.kind === kind).reduce((sum, segment) => sum + minutesBetween(segment.start, segment.end), 0);
 
@@ -68,7 +76,7 @@ export function summarizeDay(day: Pick<Day, 'punches' | 'manualEntries'>, now: D
     awayMinutes: total(SegmentKind.AWAY),
     manualMinutes,
     totalMinutes,
-    balanceMinutes: totalMinutes - WORKDAY.EXPECTED_MINUTES,
+    balanceMinutes: totalMinutes - rules.goalMinutes,
     hasLunched: sorted.some((punch) => punch.type === PunchType.LUNCH_OUT),
     edited: day.punches.some((punch) => punch.originalPunchedAt !== null),
     firstIn: sorted.find((punch) => punch.type === PunchType.IN)?.punchedAt ?? null,
@@ -82,15 +90,15 @@ export function allowedActions(status: DayStatus, hasLunched: boolean): PunchTyp
 }
 
 /** Hora estimada de salida si no hay más pausas; null si aún no empezó o ya terminó. */
-export function estimatedExit(status: DayStatus, summary: DaySummary, now: Date): Date | null {
+export function estimatedExit(status: DayStatus, summary: DaySummary, now: Date, rules: WorkdayRules): Date | null {
   if (status === DayStatus.FINISHED) return summary.lastOut;
   if (status === DayStatus.NOT_STARTED) return null;
 
-  const remaining = Math.max(0, WORKDAY.EXPECTED_MINUTES - summary.totalMinutes);
+  const remaining = Math.max(0, rules.goalMinutes - summary.totalMinutes);
   let from = now.getTime();
   if (status === DayStatus.ON_LUNCH) {
     const lunch = summary.segments.findLast((segment) => segment.kind === SegmentKind.LUNCH);
-    if (lunch) from = Math.max(now.getTime(), lunch.start.getTime() + WORKDAY.LUNCH_MAX_MINUTES * 60_000);
+    if (lunch) from = Math.max(now.getTime(), lunch.start.getTime() + rules.lunchMinutes * 60_000);
   }
   return new Date(from + remaining * 60_000);
 }

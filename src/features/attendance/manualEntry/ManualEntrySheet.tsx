@@ -13,8 +13,10 @@ import { Stepper } from '@/shared/ui/Stepper';
 import { Text } from '@/shared/ui/Text';
 import { TextField } from '@/shared/ui/TextField';
 
-import { MANUAL_ENTRY_LABEL, WORKDAY } from '../attendance.constant';
+import { MANUAL_ENTRY_LABEL } from '../attendance.constant';
 import { ManualEntryType } from '../attendance.enum';
+
+import { useWorkdayRules } from '../useWorkdayRules';
 
 import { useCreateManualEntry } from './useCreateManualEntry';
 
@@ -32,7 +34,8 @@ export function ManualEntrySheet({ visible, onClose, initialDate }: { visible: b
   const current = today();
   const [type, setType] = useState(ManualEntryType.REMOTE);
   const [date, setDate] = useState(initialDate ?? addDays(current, -1));
-  const [minutes, setMinutes] = useState<number>(WORKDAY.EXPECTED_MINUTES);
+  const { goalMinutes } = useWorkdayRules();
+  const [minutes, setMinutes] = useState(goalMinutes);
   const [from, setFrom] = useState(minutesOfDay('09:00'));
   const [to, setTo] = useState(minutesOfDay('11:00'));
   const [note, setNote] = useState('');

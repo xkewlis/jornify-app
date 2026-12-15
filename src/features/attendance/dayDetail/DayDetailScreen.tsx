@@ -25,6 +25,7 @@ import { EditPunchSheet } from '../editPunch/EditPunchSheet';
 import { useDeleteManualEntry } from '../manualEntry/useDeleteManualEntry';
 import { summarizeDay } from '../services/workday';
 import { useRangeQuery } from '../useRangeQuery';
+import { useWorkdayRules } from '../useWorkdayRules';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -38,6 +39,7 @@ export function DayDetailScreen() {
   const [deleting, setDeleting] = useState<Punch | null>(null);
   const [addingPause, setAddingPause] = useState(false);
   const deleteEntry = useDeleteManualEntry();
+  const rules = useWorkdayRules();
 
   const day = range.data?.days[0];
   const header = <ScreenHeader leading="back" title={longDay(date)} />;
@@ -49,7 +51,7 @@ export function DayDetailScreen() {
     return <Screen header={header}><StateView empty="No hay registros este día." /></Screen>;
   }
 
-  const summary = summarizeDay(day, now);
+  const summary = summarizeDay(day, now, rules);
   const lunch = Math.round(summary.lunchMinutes);
   const divider = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line };
 
@@ -63,7 +65,7 @@ export function DayDetailScreen() {
           </View>
           <Text weight="semibold" color={summary.balanceMinutes >= 0 ? 'accentInk' : 'text2'}>{formatDuration(summary.balanceMinutes, { signed: true })}</Text>
         </View>
-        {summary.segments.length > 0 ? <DayBar date={date} segments={summary.segments} /> : null}
+        {summary.segments.length > 0 ? <DayBar segments={summary.segments} /> : null}
         <View style={styles.between}>
           <Stat label="Entrada" value={summary.firstIn ? clockOf(summary.firstIn) : '—'} />
           <Stat label="Almuerzo" value={lunch > 0 ? formatDuration(lunch) : '—'} align="center" />

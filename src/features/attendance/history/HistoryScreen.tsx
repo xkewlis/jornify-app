@@ -16,6 +16,7 @@ import { Tile } from '../components/Tile';
 import { ManualEntrySheet } from '../manualEntry/ManualEntrySheet';
 import { summarizeDay } from '../services/workday';
 import { useRangeQuery } from '../useRangeQuery';
+import { useWorkdayRules } from '../useWorkdayRules';
 
 import { DayRow } from './DayRow';
 
@@ -26,10 +27,11 @@ export function HistoryScreen() {
   const isCurrentMonth = month === startOfMonth(date);
   const to = isCurrentMonth ? date : endOfMonth(month);
   const range = useRangeQuery(month, to);
+  const rules = useWorkdayRules();
   const now = useNow(isCurrentMonth, 60_000);
 
   const days = [...(range.data?.days ?? [])].reverse();
-  const summaries = new Map(days.map((day) => [day.date, summarizeDay(day, now)]));
+  const summaries = new Map(days.map((day) => [day.date, summarizeDay(day, now, rules)]));
   const totalMinutes = [...summaries.values()].reduce((sum, summary) => sum + summary.totalMinutes, 0);
   const edited = days.reduce((sum, day) => sum + day.punches.filter((punch) => punch.originalPunchedAt).length, 0);
 

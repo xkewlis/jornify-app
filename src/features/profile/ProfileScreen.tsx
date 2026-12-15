@@ -2,28 +2,47 @@ import { LogOut } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { signOut } from '@/shared/session/signOut';
+import { ApiError } from '@/shared/api/apiError';
 import { formatDuration } from '@/shared/lib/duration';
-import { TIMEZONE } from '@/shared/lib/date';
+import { timeZoneLabel } from '@/shared/lib/date';
 import { useSession } from '@/shared/session/SessionProvider';
+import { signOut } from '@/shared/session/signOut';
+import { SETTINGS_LIMITS } from '@/shared/settings/settings.constant';
+import type { Settings } from '@/shared/settings/settings.schema';
+import { useSettings, useUpdateSettings } from '@/shared/settings/useSettings';
 import { useTheme } from '@/shared/theme/useTheme';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Card } from '@/shared/ui/Card';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { Screen } from '@/shared/ui/Screen';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { Segmented } from '@/shared/ui/Segmented';
 import { Text } from '@/shared/ui/Text';
 
-// Mientras no exista configuración por usuario, se muestran las reglas de jornada que aplica el backend.
-const SETTINGS = [
-  ['Meta diaria', formatDuration(480)],
-  ['Almuerzo', '60 min · 1 vez'],
-  ['Zona horaria', `Lima (GMT-5) · ${TIMEZONE}`],
-] as const;
+import { MinutesSheet } from './MinutesSheet';
+import { THEME_OPTIONS } from './profile.constant';
+import { SettingRow } from './SettingRow';
+import { TimeZoneSheet } from './TimeZoneSheet';
+
+type Editing = 'dailyGoal' | 'lunch' | 'timezone' | null;
+
+const lunchLabel = (minutes: number) => (minutes === 0 ? 'Sin almuerzo' : `${formatDuration(minutes)} · 1 vez`);
 
 export function ProfileScreen() {
   const { colors } = useTheme();
   const { user } = useSession();
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  const [editing, setEditing] = useState<Editing>(null);
   const [leaving, setLeaving] = useState(false);
+
+  const error = update.error ? (update.error instanceof ApiError ? update.error.message : 'No se pudo guardar. Inténtalo de nuevo.') : null;
+
+  const open = (sheet: Editing) => {
+    update.reset();
+    setEditing(sheet);
+  };
+  const save = (changes: Partial<Settings>) => update.mutate(changes, { onSuccess: () => setEditing(null) });
 
   const onSignOut = async () => {
     setLeaving(true);
@@ -45,17 +64,15 @@ export function ProfileScreen() {
       <View style={styles.group}>
         <Text size="label" weight="medium" color="text2">Tu configuración</Text>
         <Card style={styles.list}>
-          {SETTINGS.map(([label, value], index) => (
-            <View key={label} style={[styles.item, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
-              <Text>{label}</Text>
-              <Text color="text2">{value}</Text>
-            </View>
-          ))}
-          <View style={[styles.item, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }]}>
+          <SettingRow label="Meta diaria" value={formatDuration(settings.dailyGoalMinutes)} onPress={() => open('dailyGoal')} divider={false} />
+          <SettingRow label="Almuerzo" value={lunchLabel(settings.lunchMinutes)} onPress={() => open('lunch')} divider />
+          <SettingRow label="Zona horaria" value={timeZoneLabel(settings.timezone)} onPress={() => open('timezone')} divider />
+          <View style={[styles.theme, { borderTopColor: colors.line }]}>
             <Text>Tema</Text>
-            <Text color="text2">Automático</Text>
+            <Segmented options={THEME_OPTIONS} value={settings.theme} onChange={(theme) => update.mutate({ theme })} />
           </View>
         </Card>
+        {editing === null ? <ErrorText message={error} /> : null}
       </View>
 
       <Pressable
@@ -67,6 +84,36 @@ export function ProfileScreen() {
         <LogOut color={colors.accentInk} size={18} />
         <Text weight="semibold" color="accentInk">Cerrar sesión</Text>
       </Pressable>
+
+      {editing === 'dailyGoal' ? (
+        <MinutesSheet
+          title="Meta diaria"
+          label="Horas al día"
+          initial={settings.dailyGoalMinutes}
+          limits={SETTINGS_LIMITS.dailyGoalMinutes}
+          format={(minutes) => formatDuration(minutes)}
+          saving={update.isPending}
+          error={error}
+          onSave={(dailyGoalMinutes) => save({ dailyGoalMinutes })}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {editing === 'lunch' ? (
+        <MinutesSheet
+          title="Almuerzo"
+          label="Duración del almuerzo"
+          initial={settings.lunchMinutes}
+          limits={SETTINGS_LIMITS.lunchMinutes}
+          format={(minutes) => (minutes === 0 ? 'Sin almuerzo' : formatDuration(minutes))}
+          saving={update.isPending}
+          error={error}
+          onSave={(lunchMinutes) => save({ lunchMinutes })}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {editing === 'timezone' ? (
+        <TimeZoneSheet value={settings.timezone} error={error} onSelect={(timezone) => save({ timezone })} onClose={() => setEditing(null)} />
+      ) : null}
     </Screen>
   );
 }
@@ -75,6 +122,6 @@ const styles = StyleSheet.create({
   user: { alignItems: 'center', gap: 6, paddingVertical: 12 },
   group: { gap: 8 },
   list: { paddingVertical: 4, gap: 0 },
-  item: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, gap: 12 },
+  theme: { gap: 10, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
   signOut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 14 },
 });

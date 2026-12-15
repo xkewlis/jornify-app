@@ -16,10 +16,10 @@ import { Text } from '@/shared/ui/Text';
 
 import { AddPauseSheet } from '../addPause/AddPauseSheet';
 import { Tile } from '../components/Tile';
-import { WORKDAY } from '../attendance.constant';
 import { DayStatus, type PunchType } from '../attendance.enum';
 import { allowedActions, estimatedExit, summarizeDay } from '../services/workday';
 import { useRangeQuery } from '../useRangeQuery';
+import { useWorkdayRules } from '../useWorkdayRules';
 
 import { ClockCard } from './ClockCard';
 import { TodayRecords } from './TodayRecords';
@@ -43,10 +43,11 @@ export function TodayScreen() {
   const live = status === DayStatus.WORKING || status === DayStatus.ON_LUNCH || status === DayStatus.OUT_OF_OFFICE;
   const now = useNow(live);
 
-  const summary = summarizeDay(day ?? EMPTY_DAY, now);
-  const weekMinutes = days.reduce((sum, item) => sum + (item.date === date ? summary.totalMinutes : summarizeDay(item, now).totalMinutes), 0);
-  const weekGoal = WORKDAY.EXPECTED_MINUTES * WORKDAY.WORKDAYS_PER_WEEK;
-  const exit = estimatedExit(status, summary, now);
+  const rules = useWorkdayRules();
+  const summary = summarizeDay(day ?? EMPTY_DAY, now, rules);
+  const weekMinutes = days.reduce((sum, item) => sum + (item.date === date ? summary.totalMinutes : summarizeDay(item, now, rules).totalMinutes), 0);
+  const weekGoal = rules.weeklyGoalMinutes;
+  const exit = estimatedExit(status, summary, now, rules);
 
   const onPunch = (type: PunchType) => {
     setPending(type);
@@ -77,7 +78,7 @@ export function TodayScreen() {
   return (
     <Screen header={header} refreshing={week.isRefetching} onRefresh={() => week.refetch()}>
       <ClockCard
-        date={date}
+        rules={rules}
         status={status}
         summary={summary}
         actions={allowedActions(status, summary.hasLunched)}

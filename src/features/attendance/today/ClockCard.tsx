@@ -7,9 +7,9 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Text } from '@/shared/ui/Text';
 
 import { DayBar } from '../components/DayBar';
-import { STATUS_LABEL, WORKDAY } from '../attendance.constant';
+import { STATUS_LABEL } from '../attendance.constant';
 import { DayStatus, PunchType, SegmentKind } from '../attendance.enum';
-import type { DaySummary } from '../services/workday';
+import type { DaySummary, WorkdayRules } from '../services/workday';
 
 const STATUS_COLOR = {
   [DayStatus.NOT_STARTED]: 'idle',
@@ -27,7 +27,7 @@ const PRIMARY: Partial<Record<DayStatus, [PunchType, string]>> = {
 };
 
 type ClockCardProps = {
-  date: string;
+  rules: WorkdayRules;
   status: DayStatus;
   summary: DaySummary;
   actions: PunchType[];
@@ -37,20 +37,20 @@ type ClockCardProps = {
   onPunch: (type: PunchType) => void;
 };
 
-function caption(status: DayStatus, summary: DaySummary, now: Date): string {
-  if (status === DayStatus.NOT_STARTED) return `Meta ${formatDuration(WORKDAY.EXPECTED_MINUTES)}`;
+function caption(status: DayStatus, summary: DaySummary, now: Date, rules: WorkdayRules): string {
+  if (status === DayStatus.NOT_STARTED) return `Meta ${formatDuration(rules.goalMinutes)}`;
   if (status === DayStatus.FINISHED) return formatDuration(summary.balanceMinutes, { signed: true });
   if (status === DayStatus.ON_LUNCH) {
     const lunch = summary.segments.findLast((segment) => segment.kind === SegmentKind.LUNCH);
     const minutes = lunch ? Math.floor((now.getTime() - lunch.start.getTime()) / 60_000) : 0;
-    return `Almuerzo ${minutes} / ${WORKDAY.LUNCH_MAX_MINUTES} min`;
+    return `Almuerzo ${minutes} / ${rules.lunchMinutes} min`;
   }
-  const remaining = WORKDAY.EXPECTED_MINUTES - summary.totalMinutes;
+  const remaining = rules.goalMinutes - summary.totalMinutes;
   return remaining > 0 ? `Faltan ${formatDuration(remaining)}` : `${formatDuration(-remaining, { signed: true })} sobre tu jornada`;
 }
 
 /** Tarjeta principal: estado, contador en vivo, barra del día y botones de fichaje. */
-export function ClockCard({ date, status, summary, actions, now, pending, error, onPunch }: ClockCardProps) {
+export function ClockCard({ status, summary, rules, actions, now, pending, error, onPunch }: ClockCardProps) {
   const primary = PRIMARY[status];
   const canLunch = actions.includes(PunchType.LUNCH_OUT);
   const canExit = actions.includes(PunchType.EXIT_OUT);
@@ -66,9 +66,9 @@ export function ClockCard({ date, status, summary, actions, now, pending, error,
         <Text size="display" weight="bold" tabular accessibilityLabel={`Trabajado hoy: ${formatDuration(summary.workedMinutes)}`}>
           {formatTimer(summary.workedMinutes * 60)}
         </Text>
-        <Text size="label" color="text2">{caption(status, summary, now)}</Text>
+        <Text size="label" color="text2">{caption(status, summary, now, rules)}</Text>
       </View>
-      <DayBar date={date} segments={summary.segments} />
+      <DayBar segments={summary.segments} />
       {primary ? (
         <Button label={primary[1]} loading={pending === primary[0]} disabled={busy} onPress={() => onPunch(primary[0])} />
       ) : null}
