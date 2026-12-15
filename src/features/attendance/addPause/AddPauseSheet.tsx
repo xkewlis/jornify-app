@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError } from '@/shared/api/apiError';
 import { clockOf, shortDate, today } from '@/shared/lib/date';
-import { formatDuration, minutesOfDay, timeOfMinutes } from '@/shared/lib/duration';
+import { formatDuration, minutesOfDay, parseClock, timeOfMinutes } from '@/shared/lib/duration';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Segmented } from '@/shared/ui/Segmented';
@@ -61,11 +61,11 @@ export function AddPauseSheet({ date, onClose }: { date: string; onClose: () => 
       <View style={styles.row}>
         <View style={styles.field}>
           <Text size="small" weight="medium" color="text2">Salí a las</Text>
-          <Stepper label="Hora de salida" value={from} onChange={setFrom} min={0} max={to - STEP} step={STEP} format={timeOfMinutes} />
+          <Stepper label="Hora de salida" value={from} onChange={setFrom} min={0} max={to - STEP} step={STEP} format={timeOfMinutes} parse={parseClock} />
         </View>
         <View style={styles.field}>
           <Text size="small" weight="medium" color="text2">Volví a las</Text>
-          <Stepper label="Hora de regreso" value={to} onChange={setTo} min={from + STEP} max={latest} step={STEP} format={timeOfMinutes} />
+          <Stepper label="Hora de regreso" value={to} onChange={setTo} min={from + STEP} max={latest} step={STEP} format={timeOfMinutes} parse={parseClock} />
         </View>
       </View>
       <View style={styles.between}>

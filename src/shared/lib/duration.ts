@@ -23,6 +23,22 @@ export const minutesOfDay = (time: string): number => {
 };
 
 /** Minutos del día → "HH:mm". */
+/**
+ * Hora escrita a mano a minutos del día: "13:07", "13.07", "1307", "13" (13:00) o "9:5" (09:05).
+ * null si no es una hora válida.
+ */
+export const parseClock = (text: string): number | null => {
+  const clean = text.trim();
+  const match = /^(\d{1,2})(?:[:.h ]?(\d{1,2}))?$/.exec(clean.length === 4 && /^\d{4}$/.test(clean) ? `${clean.slice(0, 2)}:${clean.slice(2)}` : clean);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : null;
+};
+
+/** Número entero escrito a mano ("08" → 8); null si no lo es. */
+export const parseInteger = (text: string): number | null => (/^\d{1,4}$/.test(text.trim()) ? Number(text.trim()) : null);
+
 export const timeOfMinutes = (value: number): string => {
   const clamped = Math.min(Math.max(value, 0), 23 * 60 + 59);
   return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;

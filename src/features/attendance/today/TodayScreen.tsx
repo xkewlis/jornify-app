@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/shared/session/SessionProvider';
@@ -49,6 +49,14 @@ export function TodayScreen() {
   const status = day?.status ?? DayStatus.NOT_STARTED;
   const live = status === DayStatus.WORKING || status === DayStatus.ON_LUNCH || status === DayStatus.OUT_OF_OFFICE;
   const now = useNow(live);
+
+  // Un aviso de fichaje (p. ej. un 409 porque el día cambió en otra pantalla o en otro dispositivo) solo vale
+  // para el estado en que ocurrió: cuando el día se refresca y su estado cambia, el aviso ya no aplica.
+  const { reset: resetPunch } = createPunch;
+  useEffect(() => {
+    void status;
+    resetPunch();
+  }, [status, resetPunch]);
 
   const rules = useWorkdayRules();
   const summary = summarizeDay(day ?? EMPTY_DAY, now, rules);

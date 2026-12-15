@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ApiError } from '@/shared/api/apiError';
 import { clockOf, shortDate } from '@/shared/lib/date';
-import { minutesOfDay } from '@/shared/lib/duration';
+import { minutesOfDay, parseInteger } from '@/shared/lib/duration';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -51,9 +51,9 @@ export function EditPunchSheet({ punch, onClose }: { punch: Punch; onClose: () =
       }
     >
       <View style={styles.picker}>
-        <Stepper label="Hora" value={hours} onChange={setHours} min={0} max={23} step={1} format={pad} />
+        <Stepper label="Hora" value={hours} onChange={setHours} min={0} max={23} step={1} format={pad} parse={parseInteger} />
         <Text size="heading" weight="bold">:</Text>
-        <Stepper label="Minutos" value={minutes} onChange={setMinutes} min={0} max={59} step={1} format={pad} />
+        <Stepper label="Minutos" value={minutes} onChange={setMinutes} min={0} max={59} step={1} format={pad} parse={parseInteger} />
       </View>
       {punch.originalPunchedAt ? (
         <View style={styles.between}>
